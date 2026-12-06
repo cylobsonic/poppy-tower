@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "POPPY TOWER",
+  "short_name": "Poppy Tower",
+  "description": "Registro condominiale delle innaffiature",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10251d",
+  "theme_color": "#10251d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
