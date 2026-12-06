@@ -1,14 +1,89 @@
+
 "use strict";
-const CACHE = "poppy-tower-v1";
-const CORE = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
-self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting())));
-self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
+
+// Incrementare la versione a ogni aggiornamento dell'app.
+const CACHE = "poppy-tower-v2";
+
+// Risorse fondamentali da conservare per il funzionamento offline.
+const CORE = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./manifest.webmanifest",
+  "./icon.svg"
+];
+
+// Installazione: precarica le risorse e attiva subito il nuovo SW.
+self.addEventListener("install", event => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(CORE);
+      await self.skipWaiting();
+    })()
+  );
+});
+
+// Attivazione: elimina soltanto le vecchie cache di POPPY TOWER.
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
+        keys
+          .filter(key =>
+            key.startsWith("poppy-tower-") && key !== CACHE
+          )
+          .map(key => caches.delete(key))
+      );
+
+      await self.clients.claim();
+    })()
+  );
+});
+
+// Network-first: online utilizza e memorizza la versione aggiornata.
+// Offline recupera le risorse dalla cache.
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
+  const request = event.request;
+
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+
   if (url.origin !== self.location.origin) return;
-  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-    if (response.ok && event.request.destination !== "document") { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); }
-    return response;
-  }).catch(() => event.request.mode === "navigate" ? caches.match("./index.html") : Response.error())));
+
+  event.respondWith(
+    (async () => {
+      try {
+        const response = await fetch(request);
+
+        if (response.status === 200) {
+          try {
+            const cache = await caches.open(CACHE);
+            await cache.put(request, response.clone());
+          } catch (error) {
+            // Un errore di cache non deve impedire
+            // la restituzione della risposta di rete.
+          }
+        }
+
+        return response;
+
+      } catch (error) {
+        const cache = await caches.open(CACHE);
+        const cached = await cache.match(request);
+
+        if (cached) return cached;
+
+        if (request.mode === "navigate") {
+          return (await cache.match("./index.html")) || Response.error();
+        }
+
+        return Response.error();
+      }
+    })()
+  );
 });
