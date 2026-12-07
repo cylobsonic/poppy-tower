@@ -1,27 +1,60 @@
 <!doctype html>
 <html lang="it">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10251d">
-  <meta name="description" content="Registro locale delle innaffiature di casa.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="styles.css">
-  <title>POPPY TOWER</title>
-</head>
-<body>
-  <main class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#home" aria-label="Torna all'elenco delle piante"><img class="brand-icon" src="icon-180.png" alt=""><span><strong>POPPY TOWER</strong><small>Registro condominiale delle innaffiature</small></span></a>
-      <button id="backButton" class="icon-button back-button hidden" aria-label="Torna indietro">←</button>
-    </header>
-    <section id="view" aria-live="polite"></section>
-    <footer id="homeActions" class="home-actions"><button id="addButton" class="icon-button" aria-label="Aggiungi una pianta" title="Aggiungi pianta">＋</button><button id="settingsButton" class="icon-button" aria-label="Impostazioni" title="Impostazioni">⚙</button></footer>
-  </main>
-  <div id="dialogHost"></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js" defer></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10251d" />
+    <meta
+      name="description"
+      content="Registro locale degli eventi di cura delle piante."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>POPPY TOWER</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="Torna all'elenco delle piante"
+          ><img class="brand-icon" src="icon-180.png" alt="" /><span
+            ><strong>POPPY TOWER</strong
+            ><small>Anagrafe e cronache del condominio botanico</small></span
+          ></a
+        >
+        <button
+          id="backButton"
+          class="icon-button back-button hidden"
+          aria-label="Torna indietro"
+        >
+          ←
+        </button>
+      </header>
+      <section id="view" aria-live="polite"></section>
+      <footer id="homeActions" class="home-actions">
+        <button
+          id="addButton"
+          class="icon-button"
+          aria-label="Aggiungi una pianta"
+          title="Aggiungi pianta"
+        >
+          ＋</button
+        ><button
+          id="settingsButton"
+          class="icon-button"
+          aria-label="Impostazioni"
+          title="Impostazioni"
+        >
+          ⚙
+        </button>
+      </footer>
+    </main>
+    <div id="dialogHost"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js" defer></script>
+  </body>
 </html>

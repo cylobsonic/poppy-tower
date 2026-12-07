@@ -2,7 +2,7 @@
   "id": "./",
   "name": "POPPY TOWER",
   "short_name": "Poppy Tower",
-  "description": "Registro condominiale delle innaffiature",
+  "description": "Registro condominiale degli eventi delle piante",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

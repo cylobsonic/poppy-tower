@@ -336,6 +336,60 @@ textarea:focus-visible {
   display: grid;
   gap: 8px;
 }
+.history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.history-heading .section-title {
+  margin-bottom: 10px;
+}
+.history-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #283f32;
+  border-radius: 11px;
+}
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #0e1c15;
+  font-size: 0.84rem;
+}
+.history-table th,
+.history-table td {
+  padding: 10px 11px;
+  text-align: left;
+  border-bottom: 1px solid #283f32;
+  vertical-align: top;
+}
+.history-table th {
+  color: #d9e3da;
+  font-weight: 650;
+}
+.history-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.history-actions {
+  display: flex;
+  gap: 6px;
+}
+.event-dialog .field select,
+.event-dialog .field input,
+.event-dialog .field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 11px;
+  border: 1px solid #385143;
+  border-radius: 10px;
+  background: #0d1b14;
+  color: var(--text);
+  font: inherit;
+}
+.event-dialog .field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
 .history-row {
   display: flex;
   align-items: center;
@@ -504,6 +558,12 @@ textarea:focus-visible {
   }
   .frequency-row {
     grid-template-columns: 1fr 105px;
+  }
+  .history-heading {
+    align-items: flex-start;
+  }
+  .history-actions {
+    flex-direction: column;
   }
   .setting-row {
     align-items: flex-start;
