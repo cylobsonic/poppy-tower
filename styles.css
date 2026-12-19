@@ -129,9 +129,12 @@ body {
 .plant-card {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr;
-  min-height: 139px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  min-height: 155px;
   padding: 17px 18px;
   border: 1px solid var(--status-border);
   border-radius: 18px;
@@ -159,11 +162,15 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 .plant-name {
+  grid-column: 1;
+  grid-row: 1;
   font-weight: 680;
   font-size: 1.08rem;
   overflow-wrap: anywhere;
 }
 .status {
+  grid-column: 2;
+  grid-row: 1;
   align-self: start;
   justify-self: end;
   padding: 4px 10px;
@@ -175,7 +182,9 @@ textarea:focus-visible {
   letter-spacing: 0.09em;
 }
 .plant-age {
-  align-self: end;
+  grid-column: 1;
+  grid-row: 3;
+  align-self: start;
   color: #e8ede7;
   font-size: 0.8rem;
 }
@@ -189,10 +198,14 @@ textarea:focus-visible {
   color: var(--muted);
 }
 .water-button {
-  align-self: end;
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
   justify-self: end;
-  min-width: 108px;
-  padding: 12px 17px;
+  width: 98px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 8px;
   border: 0;
   border-radius: 12px;
   background: #b9dfa8;
@@ -205,6 +218,134 @@ textarea:focus-visible {
 .water-button:disabled {
   opacity: 0.52;
   cursor: not-allowed;
+}
+.plant-card-actions {
+  display: contents;
+}
+.task-preview {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: #b7c8bb;
+  background: transparent;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  align-self: start;
+}
+.task-preview-dot {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+}
+.task-preview-copy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-preview-title {
+  font-weight: 580;
+}
+.task-preview-due {
+  color: var(--muted);
+  font-size: inherit;
+}
+.task-preview.task-status-green .task-preview-dot { color: #8dcea0; }
+.task-preview.task-status-yellow .task-preview-dot { color: #e2ca65; }
+.task-preview.task-status-red .task-preview-dot { color: #f28a80; }
+.task-preview.task-status-green,
+.task-preview.task-status-yellow,
+.task-preview.task-status-red {
+  background: transparent;
+}
+.task-button {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  width: 98px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 8px;
+  border: 1px solid #43604c;
+  border-radius: 12px;
+  background: #1a2e22;
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+/* Kept for the full task list and other previously existing selectors. */
+.task-preview-heading,
+.task-preview-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.task-item-main span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.task-status-green {
+  color: #8dcea0;
+  background: #183123;
+}
+.task-status-yellow {
+  color: #e2ca65;
+  background: #342d16;
+}
+.task-status-red {
+  color: #f28a80;
+  background: #351f1d;
+}
+.scheduled-tasks {
+  margin-top: 21px;
+}
+.scheduled-tasks .section-title {
+  margin-top: 0;
+}
+.task-list {
+  display: grid;
+  gap: 9px;
+}
+.task-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid #294236;
+  border-radius: 12px;
+  background: #0e1c15;
+}
+.task-item-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.task-item-title {
+  overflow-wrap: anywhere;
+}
+.task-item-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
 }
 .home-actions {
   display: flex;
@@ -535,15 +676,11 @@ textarea:focus-visible {
     height: 39px;
   }
   .plant-card {
-    min-height: 132px;
+    min-height: 150px;
     padding: 15px;
   }
   .plant-age strong {
     font-size: 1.8rem;
-  }
-  .water-button {
-    min-width: 94px;
-    padding: 11px 12px;
   }
   .form-card,
   .settings-card,
@@ -565,6 +702,15 @@ textarea:focus-visible {
   .history-actions {
     flex-direction: column;
   }
+  .task-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px;
+  }
+  .plant-card-actions {
+	display: contents;    
+  }
+  .water-button { padding: 10px 8px; }
+  .task-button { padding: 10px 8px; }
   .setting-row {
     align-items: flex-start;
     flex-direction: column;

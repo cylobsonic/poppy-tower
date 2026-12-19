@@ -14,47 +14,29 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="icon-180.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=2.3" />
     <title>POPPY TOWER</title>
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#home" aria-label="Torna all'elenco delle piante"
-          ><img class="brand-icon" src="icon-180.png" alt="" /><span
-            ><strong>POPPY TOWER</strong
-            ><small>Anagrafe e cronache del condominio botanico</small></span
-          ></a
-        >
-        <button
-          id="backButton"
-          class="icon-button back-button hidden"
-          aria-label="Torna indietro"
-        >
-          ←
-        </button>
+        <a class="brand" href="#home" aria-label="Torna all'elenco delle piante">
+		  <img class="brand-icon" src="icon-180.png" alt="" />
+		  <span>
+		    <strong>POPPY TOWER</strong>
+			<small>Anagrafe e cronache del condominio botanico</small>
+		  </span>
+		</a>
+        <button id="backButton" class="icon-button back-button hidden" aria-label="Torna indietro">←</button>
       </header>
       <section id="view" aria-live="polite"></section>
       <footer id="homeActions" class="home-actions">
-        <button
-          id="addButton"
-          class="icon-button"
-          aria-label="Aggiungi una pianta"
-          title="Aggiungi pianta"
-        >
-          ＋</button
-        ><button
-          id="settingsButton"
-          class="icon-button"
-          aria-label="Impostazioni"
-          title="Impostazioni"
-        >
-          ⚙
-        </button>
+        <button id="addButton" class="icon-button" aria-label="Aggiungi una pianta" title="Aggiungi pianta">＋</button>
+		<button id="settingsButton" class="icon-button" aria-label="Impostazioni" title="Impostazioni">⚙</button>
       </footer>
     </main>
     <div id="dialogHost"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <script src="app.js" defer></script>
+    <script src="app.js?v=2.1" defer></script>
   </body>
 </html>
