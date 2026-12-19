@@ -729,3 +729,8 @@ textarea:focus-visible {
     transition: none !important;
   }
 }
+
+.field input[type="date"] {  
+  padding-left: 0;
+  padding-right: 0;
+}

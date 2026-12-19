@@ -814,7 +814,7 @@ async function exportBackup() {
     const file = new File([blob], fileName, { type: "application/json" });
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
       try {
-        await navigator.share({ files: [file], title: "Backup POPPY TOWER" });
+        await navigator.share({ files: [file]});
         toast("Backup condiviso.");
         return;
       } catch (error) {

@@ -2,14 +2,14 @@
 "use strict";
 
 // Incrementare la versione a ogni aggiornamento dell'app.
-const CACHE = "poppy-tower-v3.3";
+const CACHE = "poppy-tower-v3.5";
 
 // Risorse fondamentali da conservare per il funzionamento offline.
 const CORE = [
   "./",
   "./index.html",
-  "./styles.css?v=2.3",
-  "./app.js?v=2.1",
+  "./styles.css?v=2.5",
+  "./app.js?v=2.2",
   "./manifest.webmanifest",
   "./icon.svg"
 ];
