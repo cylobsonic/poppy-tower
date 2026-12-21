@@ -224,7 +224,11 @@ function taskDateAfterInterval(dateValue, task) {
 function tasksFor(plant) {
   return (Array.isArray(plant.tasks) ? [...plant.tasks] : [])
     .filter((task) => task && validDate(task.nextDueDate))
-    .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate) || String(a.title).localeCompare(String(b.title), "it"));
+    .sort(
+      (a, b) =>
+        a.nextDueDate.localeCompare(b.nextDueDate) ||
+        String(a.title).localeCompare(String(b.title), "it"),
+    );
 }
 function taskStatus(task) {
   const remaining = daysBetween(todayISO(), task.nextDueDate);
@@ -248,12 +252,22 @@ function renderTaskPreview(plant, task) {
 function scheduleTaskDateRefresh() {
   clearTimeout(taskDateRefreshTimer);
   const now = new Date();
-  const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 250);
-  taskDateRefreshTimer = setTimeout(() => {
-    renderedDay = todayISO();
-    render().catch(showFatal);
-    scheduleTaskDateRefresh();
-  }, Math.max(1000, nextDay.getTime() - now.getTime()));
+  const nextDay = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0,
+    0,
+    250,
+  );
+  taskDateRefreshTimer = setTimeout(
+    () => {
+      renderedDay = todayISO();
+      render().catch(showFatal);
+      scheduleTaskDateRefresh();
+    },
+    Math.max(1000, nextDay.getTime() - now.getTime()),
+  );
 }
 function refreshTaskDatesIfNeeded() {
   const today = todayISO();
@@ -383,8 +397,20 @@ async function renderHome() {
             const status = statusFor(plant, settings);
             const last = latestWatering(plant);
             const elapsed = last ? daysBetween(last) : null;
-            const nextTask = tasksFor(plant)[0];
-            return `<article class="plant-card" style="--status-bg:${status.bg};--status-border:${status.border}" data-open="${escapeHTML(plant.id)}" role="button" tabindex="0" aria-label="Apri la scheda di ${escapeHTML(plant.name)}"><span class="plant-name">${escapeHTML(plant.name)}</span><span class="status">${status.label}</span>${renderTaskPreview(plant, nextTask)}<div class="plant-card-actions"><button class="water-button" type="button" data-actions="${escapeHTML(plant.id)}">AZIONI</button>${nextTask ? `<button class="task-button" type="button" data-home-task="${escapeHTML(plant.id)}" data-task-id="${escapeHTML(nextTask.id)}">TASK</button>` : ""}</div><div class="plant-age">${last ? `<strong>${elapsed}</strong><span class="age-label">${elapsed === 1 ? "giorno" : "giorni"} dall'ultima innaffiatura</span>` : `<strong class="age-label">Non registrata</strong>`}</div></article>`;
+            const nextTask = tasksFor(plant)[0];			
+            const nextWateringTask = last
+              ? {
+                  interval: plant.frequency,
+                  intervalUnit: plant.frequencyUnit,
+                  nextDueDate: taskDateAfterInterval(last, {
+                    interval: plant.frequency,
+                    intervalUnit: plant.frequencyUnit,
+                  }),
+                  title: "Innaffiatura",
+                }
+              : undefined;
+            const showTaskPreview = !!nextTask && (!nextWateringTask || nextTask.nextDueDate < nextWateringTask.nextDueDate);
+			return `<article class="plant-card" style="--status-bg:${status.bg};--status-border:${status.border}" data-open="${escapeHTML(plant.id)}" role="button" tabindex="0" aria-label="Apri la scheda di ${escapeHTML(plant.name)}"><span class="plant-name">${escapeHTML(plant.name)}</span><span class="status">${status.label}</span>${showTaskPreview ? renderTaskPreview(plant, nextTask) : renderTaskPreview(plant, nextWateringTask)}<div class="plant-card-actions"><button class="water-button" type="button" data-actions="${escapeHTML(plant.id)}">AZIONI</button>${nextTask && showTaskPreview ? `<button class="task-button" type="button" data-home-task="${escapeHTML(plant.id)}" data-task-id="${escapeHTML(nextTask.id)}">TASK</button>` : ""}</div><div class="plant-age">${last ? `<strong>${elapsed}</strong><span class="age-label">${elapsed === 1 ? "giorno" : "giorni"} dall'ultima innaffiatura</span>` : `<strong class="age-label">Non registrata</strong>`}</div></article>`;
           })
           .join("")}</div>`
       : `<div class="empty-state"><div class="flower">✿</div><h2>La torre attende i suoi inquilini</h2><p>L'amministrazione è pronta ad accogliere i primi abitanti verdi. Registra il tuo primo inquilino e inaugura ufficialmente il condominio botanico!</p></div>`
@@ -410,17 +436,36 @@ async function renderHome() {
     button.addEventListener("click", async (event) => {
       event.stopPropagation();
       const plant = await storeGet("plants", button.dataset.homeTask);
-      const task = tasksFor(plant || {}).find((item) => item.id === button.dataset.taskId);
+      const task = tasksFor(plant || {}).find(
+        (item) => item.id === button.dataset.taskId,
+      );
       if (plant && task) showHomeTaskDialog(plant.id, task);
     }),
   );
 }
 function showHomeTaskDialog(plantId, task) {
-  showDialog(`TASK: ${task.title}`, `Scadenza: ${taskDueText(task)}. Scegli come aggiornare questa attività.`, [
-    { label: "COMPLETA", primary: true, run: () => updateTaskDue(plantId, task.id, "complete").catch((error) => toast(error.message)) },
-    { label: "POSTICIPA", run: () => updateTaskDue(plantId, task.id, "postpone").catch((error) => toast(error.message)) },
-    { label: "ANNULLA" },
-  ]);
+  showDialog(
+    `TASK: ${task.title}`,
+    `Scadenza: ${taskDueText(task)}. Scegli come aggiornare questa attività.`,
+    [
+      {
+        label: "COMPLETA",
+        primary: true,
+        run: () =>
+          updateTaskDue(plantId, task.id, "complete").catch((error) =>
+            toast(error.message),
+          ),
+      },
+      {
+        label: "POSTICIPA",
+        run: () =>
+          updateTaskDue(plantId, task.id, "postpone").catch((error) =>
+            toast(error.message),
+          ),
+      },
+      { label: "ANNULLA" },
+    ],
+  );
 }
 function showEventForm(plantId, existing = null) {
   const isEdit = Boolean(existing);
@@ -493,17 +538,27 @@ function showTaskForm(plantId, existing = null) {
   dialogHost.innerHTML = `<div class="dialog-backdrop"><section class="dialog task-dialog" role="dialog" aria-modal="true" aria-labelledby="taskDialogTitle"><h2 id="taskDialogTitle">${isEdit ? "Modifica TASK" : "Nuovo TASK"}</h2><form id="taskForm" novalidate><div class="form-grid"><div class="field full"><label for="taskTitle">Descrizione dell’attività *</label><input id="taskTitle" name="title" type="text" maxlength="100" required value="${escapeHTML(existing?.title || "")}" placeholder="Es. Controllare substrato"></div><div class="field"><label for="taskInterval">Intervallo *</label><input id="taskInterval" name="interval" type="number" min="1" step="1" required value="${existing?.interval ?? 1}"></div><div class="field"><label for="taskIntervalUnit">Unità *</label><select id="taskIntervalUnit" name="intervalUnit"><option value="days" ${existing?.intervalUnit === "days" || !existing ? "selected" : ""}>Giorni</option><option value="weeks" ${existing?.intervalUnit === "weeks" ? "selected" : ""}>Settimane</option></select></div></div><div class="button-row"><button class="button primary" type="submit">${isEdit ? "SALVA TASK" : "CREA TASK"}</button><button class="button subtle" id="cancelTask" type="button">ANNULLA</button></div></form></section></div>`;
   const close = () => dialogHost.replaceChildren();
   dialogHost.querySelector("#cancelTask").onclick = close;
-  dialogHost.querySelector(".dialog-backdrop").addEventListener("click", (event) => {
-    if (event.target === event.currentTarget) close();
-  });
+  dialogHost
+    .querySelector(".dialog-backdrop")
+    .addEventListener("click", (event) => {
+      if (event.target === event.currentTarget) close();
+    });
   dialogHost.querySelector("#taskForm").onsubmit = async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const title = String(data.get("title") || "").trim();
     const interval = Number(data.get("interval"));
     const intervalUnit = String(data.get("intervalUnit"));
-    if (!title || title.length > 100 || !Number.isSafeInteger(interval) || interval < 1 || !["days", "weeks"].includes(intervalUnit))
-      return toast("Inserisci una descrizione e un intervallo intero positivo.");
+    if (
+      !title ||
+      title.length > 100 ||
+      !Number.isSafeInteger(interval) ||
+      interval < 1 ||
+      !["days", "weeks"].includes(intervalUnit)
+    )
+      return toast(
+        "Inserisci una descrizione e un intervallo intero positivo.",
+      );
     try {
       const plant = await storeGet("plants", plantId);
       if (!plant) throw new Error("Inquilino non trovato.");
@@ -513,17 +568,30 @@ function showTaskForm(plantId, existing = null) {
         if (!task) throw new Error("TASK non trovato.");
         Object.assign(task, { title, interval, intervalUnit });
       } else {
-        const nextDueDate = taskDateAfterInterval(todayISO(), { interval, intervalUnit });
-        if (!nextDueDate) return toast("L’intervallo non produce una data di scadenza valida.");
-        tasks.push({ id: makeId(), title, interval, intervalUnit, nextDueDate });
+        const nextDueDate = taskDateAfterInterval(todayISO(), {
+          interval,
+          intervalUnit,
+        });
+        if (!nextDueDate)
+          return toast("L’intervallo non produce una data di scadenza valida.");
+        tasks.push({
+          id: makeId(),
+          title,
+          interval,
+          intervalUnit,
+          nextDueDate,
+        });
       }
       plant.tasks = tasks;
       await putRecord("plants", plant);
       close();
-      if (currentRoute.page === "detail" && currentRoute.id === plantId) await renderDetail(plantId);
+      if (currentRoute.page === "detail" && currentRoute.id === plantId)
+        await renderDetail(plantId);
       else await renderHome();
       toast(isEdit ? "TASK aggiornato." : "TASK creato.");
-    } catch (error) { toast(`Salvataggio non riuscito: ${error.message}`); }
+    } catch (error) {
+      toast(`Salvataggio non riuscito: ${error.message}`);
+    }
   };
 }
 async function updateTaskDue(plantId, taskId, action) {
@@ -532,17 +600,23 @@ async function updateTaskDue(plantId, taskId, action) {
   const tasks = Array.isArray(plant.tasks) ? plant.tasks : [];
   const task = tasks.find((item) => item.id === taskId);
   if (!task) throw new Error("TASK non trovato.");
-  const nextDueDate = action === "complete"
-    ? taskDateAfterInterval(todayISO(), task)
-    : action === "postpone"
-      ? addCalendarDays(task.nextDueDate, 1)
-      : null;
-  if (!nextDueDate) throw new Error("Non è stato possibile calcolare la nuova scadenza.");
+  const nextDueDate =
+    action === "complete"
+      ? taskDateAfterInterval(todayISO(), task)
+      : action === "postpone"
+        ? addCalendarDays(task.nextDueDate, 1)
+        : null;
+  if (!nextDueDate)
+    throw new Error("Non è stato possibile calcolare la nuova scadenza.");
   task.nextDueDate = nextDueDate;
   plant.tasks = tasks;
   await putRecord("plants", plant);
   await renderHome();
-  toast(action === "complete" ? "TASK completato e riprogrammato." : "TASK posticipato di un giorno.");
+  toast(
+    action === "complete"
+      ? "TASK completato e riprogrammato."
+      : "TASK posticipato di un giorno.",
+  );
 }
 function plantForm(plant = {}) {
   const frequency = plant.frequency ?? "";
@@ -569,8 +643,7 @@ async function renderNewPlant() {
         "Inserisci un nome e una frequenza intera maggiore di zero.",
       );
     if (
-      (entryDate &&
-        (!validDate(entryDate) || entryDate > todayISO())) ||
+      (entryDate && (!validDate(entryDate) || entryDate > todayISO())) ||
       (initialWater && (!validDate(initialWater) || initialWater > todayISO()))
     )
       return toast("Le date devono essere valide e non future.");
@@ -612,12 +685,23 @@ async function renderDetail(id) {
   const status = statusFor(plant, settings);
   const tasks = tasksFor(plant);
   const tasksHTML = tasks.length
-    ? `<div class="task-list">${tasks.map((task) => {
-        const status = taskStatus(task);
-        const unit = task.intervalUnit === "weeks" ? (task.interval === 1 ? "settimana" : "settimane") : (task.interval === 1 ? "giorno" : "giorni");
-        const dueDate = new Date(`${task.nextDueDate}T00:00:00`).toLocaleDateString("it-IT");
-        return `<article class="task-item"><div class="task-item-main"><strong class="task-item-title">${escapeHTML(task.title)}</strong><span>Scadenza: ${escapeHTML(dueDate)} · ${escapeHTML(taskDueText(task))}</span><span>Ricorrenza: ogni ${task.interval} ${unit}</span></div><span class="task-status task-status-${status.key}">${status.label}</span><div class="task-item-actions"><button class="small-button" type="button" data-edit-task="${escapeHTML(task.id)}">Modifica</button><button class="small-button delete" type="button" data-delete-task="${escapeHTML(task.id)}">Elimina</button></div></article>`;
-      }).join("")}</div>`
+    ? `<div class="task-list">${tasks
+        .map((task) => {
+          const status = taskStatus(task);
+          const unit =
+            task.intervalUnit === "weeks"
+              ? task.interval === 1
+                ? "settimana"
+                : "settimane"
+              : task.interval === 1
+                ? "giorno"
+                : "giorni";
+          const dueDate = new Date(
+            `${task.nextDueDate}T00:00:00`,
+          ).toLocaleDateString("it-IT");
+          return `<article class="task-item"><div class="task-item-main"><strong class="task-item-title">${escapeHTML(task.title)}</strong><span>Scadenza: ${escapeHTML(dueDate)} · ${escapeHTML(taskDueText(task))}</span><span>Ricorrenza: ogni ${task.interval} ${unit}</span></div><span class="task-status task-status-${status.key}">${status.label}</span><div class="task-item-actions"><button class="small-button" type="button" data-edit-task="${escapeHTML(task.id)}">Modifica</button><button class="small-button delete" type="button" data-delete-task="${escapeHTML(task.id)}">Elimina</button></div></article>`;
+        })
+        .join("")}</div>`
     : `<p class="help-text">Nessuna attività programmata.</p>`;
   const historyHTML = history.length
     ? `<div class="history-table-wrap"><table class="history-table"><thead><tr><th>Data</th><th>Tipo di evento</th><th>Note</th><th>Azioni</th></tr></thead><tbody>${history.map((item) => `<tr><td>${escapeHTML(new Date(item.date + "T00:00:00").toLocaleDateString("it-IT"))}</td><td>${escapeHTML(eventLabel(item.type))}</td><td>${escapeHTML(item.notes || "") || "—"}</td><td><div class="history-actions"><button class="small-button" data-edit-event="${escapeHTML(item.id)}">Modifica</button><button class="small-button delete" data-delete-event="${escapeHTML(item.id)}">Elimina</button></div></td></tr>`).join("")}</tbody></table></div>`
@@ -674,18 +758,30 @@ async function renderDetail(id) {
     button.onclick = () => {
       const task = tasks.find((item) => item.id === button.dataset.deleteTask);
       if (!task) return;
-      showDialog("Eliminare il TASK?", `Verrà eliminata l’attività “${task.title}”.`, [
-        { label: "ANNULLA" },
-        { label: "ELIMINA", danger: true, run: async () => {
-          try {
-            const fresh = await storeGet("plants", id);
-            fresh.tasks = (Array.isArray(fresh.tasks) ? fresh.tasks : []).filter((item) => item.id !== task.id);
-            await putRecord("plants", fresh);
-            await renderDetail(id);
-            toast("TASK eliminato.");
-          } catch (error) { toast(error.message); }
-        } },
-      ]);
+      showDialog(
+        "Eliminare il TASK?",
+        `Verrà eliminata l’attività “${task.title}”.`,
+        [
+          { label: "ANNULLA" },
+          {
+            label: "ELIMINA",
+            danger: true,
+            run: async () => {
+              try {
+                const fresh = await storeGet("plants", id);
+                fresh.tasks = (
+                  Array.isArray(fresh.tasks) ? fresh.tasks : []
+                ).filter((item) => item.id !== task.id);
+                await putRecord("plants", fresh);
+                await renderDetail(id);
+                toast("TASK eliminato.");
+              } catch (error) {
+                toast(error.message);
+              }
+            },
+          },
+        ],
+      );
     };
   });
   view.querySelectorAll("[data-edit-event]").forEach(
@@ -814,7 +910,7 @@ async function exportBackup() {
     const file = new File([blob], fileName, { type: "application/json" });
     if (navigator.canShare?.({ files: [file] }) && navigator.share) {
       try {
-        await navigator.share({ files: [file]});
+        await navigator.share({ files: [file] });
         toast("Backup condiviso.");
         return;
       } catch (error) {
@@ -907,12 +1003,24 @@ function validateBackup(data) {
       tasks = plant.tasks.map((task, taskIndex) => {
         if (!task || typeof task !== "object" || Array.isArray(task))
           fail(`TASK ${taskIndex + 1} non valido per ${plant.name}.`);
-        if (typeof task.id !== "string" || !task.id.trim() || taskIds.has(task.id))
+        if (
+          typeof task.id !== "string" ||
+          !task.id.trim() ||
+          taskIds.has(task.id)
+        )
           fail(`Identificativo TASK mancante o duplicato per ${plant.name}.`);
         taskIds.add(task.id);
-        if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 100)
+        if (
+          typeof task.title !== "string" ||
+          !task.title.trim() ||
+          task.title.length > 100
+        )
           fail(`Descrizione TASK non valida per ${plant.name}.`);
-        if (!Number.isSafeInteger(task.interval) || task.interval < 1 || !["days", "weeks"].includes(task.intervalUnit))
+        if (
+          !Number.isSafeInteger(task.interval) ||
+          task.interval < 1 ||
+          !["days", "weeks"].includes(task.intervalUnit)
+        )
           fail(`Intervallo TASK non valido per ${plant.name}.`);
         if (!validDate(task.nextDueDate))
           fail(`Data di scadenza TASK non valida per ${plant.name}.`);

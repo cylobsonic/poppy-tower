@@ -253,9 +253,15 @@ textarea:focus-visible {
   color: var(--muted);
   font-size: inherit;
 }
-.task-preview.task-status-green .task-preview-dot { color: #8dcea0; }
-.task-preview.task-status-yellow .task-preview-dot { color: #e2ca65; }
-.task-preview.task-status-red .task-preview-dot { color: #f28a80; }
+.task-preview.task-status-green .task-preview-dot {
+  color: #8dcea0;
+}
+.task-preview.task-status-yellow .task-preview-dot {
+  color: #e2ca65;
+}
+.task-preview.task-status-red .task-preview-dot {
+  color: #f28a80;
+}
 .task-preview.task-status-green,
 .task-preview.task-status-yellow,
 .task-preview.task-status-red {
@@ -707,10 +713,14 @@ textarea:focus-visible {
     padding: 10px;
   }
   .plant-card-actions {
-	display: contents;    
+    display: contents;
   }
-  .water-button { padding: 10px 8px; }
-  .task-button { padding: 10px 8px; }
+  .water-button {
+    padding: 10px 8px;
+  }
+  .task-button {
+    padding: 10px 8px;
+  }
   .setting-row {
     align-items: flex-start;
     flex-direction: column;
@@ -730,7 +740,7 @@ textarea:focus-visible {
   }
 }
 
-.field input[type="date"] {  
+.field input[type="date"] {
   padding-left: 0;
   padding-right: 0;
 }
