@@ -379,16 +379,33 @@ async function render() {
 async function renderHome() {
   const { plants, settings } = await readAll();
   plants.sort((a, b) => {
-    if (settings.sort !== "days") return a.name.localeCompare(b.name, "it");
-    const waterA = latestWatering(a);
-    const waterB = latestWatering(b);
-    if (!waterA && !waterB) return a.name.localeCompare(b.name, "it");
-    if (!waterA) return 1;
-    if (!waterB) return -1;
-    return (
-      daysBetween(waterB) - daysBetween(waterA) ||
-      a.name.localeCompare(b.name, "it")
-    );
+    if (settings.sort === "name") {
+      return a.name.localeCompare(b.name, "it");
+    }
+    if (settings.sort === "days") {
+      const waterA = latestWatering(a);
+      const waterB = latestWatering(b);
+      if (!waterA && !waterB) return a.name.localeCompare(b.name, "it");
+      if (!waterA) return 1;
+      if (!waterB) return -1;
+      return (
+        daysBetween(waterB) - daysBetween(waterA) ||
+        a.name.localeCompare(b.name, "it")
+      );
+    }
+    if (settings.sort === "activity") {
+      const activityTaskA = getNextHomeActivity(a);
+      const activityTaskB = getNextHomeActivity(b);
+      if (!activityTaskA && !activityTaskB)
+        return a.name.localeCompare(b.name, "it");
+      if (!activityTaskA) return 1;
+      if (!activityTaskB) return -1;
+      return (
+        activityTaskA.nextDueDate.localeCompare(activityTaskB.nextDueDate) ||
+        a.name.localeCompare(b.name, "it")
+      );
+    }
+    return a.name.localeCompare(b.name, "it");
   });
   view.innerHTML = `<div class="page-heading"><div><h1>I Condomini</h1><p>${plants.length} ${plants.length === 1 ? "inquilino registrato" : "inquilini registrati"}</p></div></div>${
     plants.length
@@ -397,20 +414,8 @@ async function renderHome() {
             const status = statusFor(plant, settings);
             const last = latestWatering(plant);
             const elapsed = last ? daysBetween(last) : null;
-            const nextTask = tasksFor(plant)[0];			
-            const nextWateringTask = last
-              ? {
-                  interval: plant.frequency,
-                  intervalUnit: plant.frequencyUnit,
-                  nextDueDate: taskDateAfterInterval(last, {
-                    interval: plant.frequency,
-                    intervalUnit: plant.frequencyUnit,
-                  }),
-                  title: "Innaffiatura",
-                }
-              : undefined;
-            const showTaskPreview = !!nextTask && (!nextWateringTask || nextTask.nextDueDate < nextWateringTask.nextDueDate);
-			return `<article class="plant-card" style="--status-bg:${status.bg};--status-border:${status.border}" data-open="${escapeHTML(plant.id)}" role="button" tabindex="0" aria-label="Apri la scheda di ${escapeHTML(plant.name)}"><span class="plant-name">${escapeHTML(plant.name)}</span><span class="status">${status.label}</span>${showTaskPreview ? renderTaskPreview(plant, nextTask) : renderTaskPreview(plant, nextWateringTask)}<div class="plant-card-actions"><button class="water-button" type="button" data-actions="${escapeHTML(plant.id)}">AZIONI</button>${nextTask && showTaskPreview ? `<button class="task-button" type="button" data-home-task="${escapeHTML(plant.id)}" data-task-id="${escapeHTML(nextTask.id)}">TASK</button>` : ""}</div><div class="plant-age">${last ? `<strong>${elapsed}</strong><span class="age-label">${elapsed === 1 ? "giorno" : "giorni"} dall'ultima innaffiatura</span>` : `<strong class="age-label">Non registrata</strong>`}</div></article>`;
+            const nextActivityTask = getNextHomeActivity(plant);
+            return `<article class="plant-card" style="--status-bg:${status.bg};--status-border:${status.border}" data-open="${escapeHTML(plant.id)}" role="button" tabindex="0" aria-label="Apri la scheda di ${escapeHTML(plant.name)}"><span class="plant-name">${escapeHTML(plant.name)}</span><span class="status">${status.label}</span>${renderTaskPreview(plant, nextActivityTask)}<div class="plant-card-actions"><button class="water-button" type="button" data-actions="${escapeHTML(plant.id)}">AZIONI</button>${nextActivityTask?.type === "task" ? `<button class="task-button" type="button" data-home-task="${escapeHTML(plant.id)}" data-task-id="${escapeHTML(nextActivityTask.id)}">TASK</button>` : ""}</div><div class="plant-age">${last ? `<strong>${elapsed}</strong><span class="age-label">${elapsed === 1 ? "giorno" : "giorni"} dall'ultima innaffiatura</span>` : `<strong class="age-label">Non registrata</strong>`}</div></article>`;
           })
           .join("")}</div>`
       : `<div class="empty-state"><div class="flower">✿</div><h2>La torre attende i suoi inquilini</h2><p>L'amministrazione è pronta ad accogliere i primi abitanti verdi. Registra il tuo primo inquilino e inaugura ufficialmente il condominio botanico!</p></div>`
@@ -442,6 +447,28 @@ async function renderHome() {
       if (plant && task) showHomeTaskDialog(plant.id, task);
     }),
   );
+}
+function getNextHomeActivity(plant) {
+  const last = latestWatering(plant);
+  const nextTask = tasksFor(plant)[0];
+  const nextActivityTask = nextTask ? { ...nextTask, type: "task" } : undefined;
+  const nextWateringTask = last
+    ? {
+        interval: plant.frequency,
+        intervalUnit: plant.frequencyUnit,
+        nextDueDate: taskDateAfterInterval(last, {
+          interval: plant.frequency,
+          intervalUnit: plant.frequencyUnit,
+        }),
+        title: "Innaffiatura",
+        type: "watering",
+      }
+    : undefined;
+  return !!nextActivityTask &&
+    (!nextWateringTask ||
+      nextActivityTask.nextDueDate < nextWateringTask.nextDueDate)
+    ? nextActivityTask
+    : nextWateringTask;
 }
 function showHomeTaskDialog(plantId, task) {
   showDialog(
@@ -846,7 +873,7 @@ async function renderDetail(id) {
 }
 async function renderSettings() {
   const settings = await getSettings();
-  view.innerHTML = `<div class="page-heading"><div><h1>Impostazioni</h1><p>Preferenze e backup del dispositivo</p></div></div><div class="settings-card"><div class="setting-row"><div><label for="redDelay">Soglia GIALLO → ROSSO</label><p>Giorni di tolleranza oltre la frequenza.</p></div><input id="redDelay" type="number" min="0" max="365" step="1" value="${settings.redDelay}"></div><div class="setting-row"><div><label for="sortOrder">Ordina piante</label><p>Le piante senza data restano in fondo.</p></div><select id="sortOrder"><option value="name" ${settings.sort === "name" ? "selected" : ""}>Nome (A–Z)</option><option value="days" ${settings.sort === "days" ? "selected" : ""}>Giorni trascorsi</option></select></div><div class="button-row"><button id="saveSettings" class="button primary">SALVA IMPOSTAZIONI</button></div><h2 class="section-title">Backup del database</h2><p class="help-text">Il file contiene piante, eventi e impostazioni. Conservalo in un luogo sicuro per poterlo importare in seguito.</p><div class="backup-actions"><button id="exportButton" class="button">ESPORTA DATABASE</button><button id="importButton" class="button">IMPORTA DATABASE</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p class="app-version">Formato backup POPPY TOWER v${FORMAT_VERSION}</p></div>`;
+  view.innerHTML = `<div class="page-heading"><div><h1>Impostazioni</h1><p>Preferenze e backup del dispositivo</p></div></div><div class="settings-card"><div class="setting-row"><div><label for="redDelay">Soglia GIALLO → ROSSO</label><p>Giorni di tolleranza oltre la frequenza.</p></div><input id="redDelay" type="number" min="0" max="365" step="1" value="${settings.redDelay}"></div><div class="setting-row"><div><label for="sortOrder">Ordina piante</label><p>Le piante senza data restano in fondo.</p></div><select id="sortOrder"><option value="name" ${settings.sort === "name" ? "selected" : ""}>Nome (A–Z)</option><option value="days" ${settings.sort === "days" ? "selected" : ""}>Giorni trascorsi</option><option value="activity" ${settings.sort === "activity" ? "selected" : ""}>Prossima attività</option></select></div><div class="button-row"><button id="saveSettings" class="button primary">SALVA IMPOSTAZIONI</button></div><h2 class="section-title">Backup del database</h2><p class="help-text">Il file contiene piante, eventi e impostazioni. Conservalo in un luogo sicuro per poterlo importare in seguito.</p><div class="backup-actions"><button id="exportButton" class="button">ESPORTA DATABASE</button><button id="importButton" class="button">IMPORTA DATABASE</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><p class="app-version">Formato backup POPPY TOWER v${FORMAT_VERSION}</p></div>`;
   view.querySelector("#saveSettings").onclick = async () => {
     const redDelay = Number(view.querySelector("#redDelay").value);
     if (!Number.isInteger(redDelay) || redDelay < 0 || redDelay > 365)
